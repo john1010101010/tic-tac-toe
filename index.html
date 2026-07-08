@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic Tac Toe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --board-bg: #1f2623;
+    --chalk-white: #edeae0;
+    --chalk-yellow: #e8c468;
+    --chalk-blue: #7fb3d5;
+    --chalk-pink: #e38b8b;
+    --line-fade: rgba(237, 234, 224, 0.15);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--board-bg);
+    background-image:
+      radial-gradient(ellipse at top left, rgba(255,255,255,0.03), transparent 60%),
+      radial-gradient(ellipse at bottom right, rgba(255,255,255,0.03), transparent 60%);
+    font-family: 'Space Mono', monospace;
+    color: var(--chalk-white);
+    padding: 24px;
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 420px;
+    text-align: center;
+  }
+
+  h1 {
+    font-family: 'Kalam', cursive;
+    font-weight: 700;
+    font-size: 2.6rem;
+    margin: 0 0 4px;
+    color: var(--chalk-white);
+    letter-spacing: 1px;
+    transform: rotate(-1deg);
+  }
+
+  .subtitle {
+    font-size: 0.85rem;
+    opacity: 0.6;
+    margin-bottom: 20px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .scoreboard {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    padding: 10px 18px;
+    border: 1px dashed var(--line-fade);
+    border-radius: 10px;
+  }
+
+  .score {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 0.75rem;
+    letter-spacing: 1px;
+    opacity: 0.85;
+  }
+
+  .score span.mark {
+    font-family: 'Kalam', cursive;
+    font-size: 1.5rem;
+    line-height: 1.2;
+  }
+
+  .score.x span.mark { color: var(--chalk-yellow); }
+  .score.o span.mark { color: var(--chalk-blue); }
+  .score.ties span.mark { color: var(--chalk-pink); }
+
+  .status {
+    font-family: 'Kalam', cursive;
+    font-size: 1.3rem;
+    min-height: 32px;
+    margin-bottom: 16px;
+  }
+
+  .board-container {
+    position: relative;
+    margin: 0 auto 24px;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    max-width: 360px;
+  }
+
+  .board {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    z-index: 1;
+  }
+
+  .cell {
+    background: transparent;
+    border: none;
+    font-family: 'Kalam', cursive;
+    font-size: 3rem;
+    font-weight: 700;
+    color: var(--chalk-white);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease;
+  }
+
+  /* hand-drawn-feeling grid lines using borders */
+  .cell:nth-child(1), .cell:nth-child(2), .cell:nth-child(3) { border-top: none; }
+  .cell:nth-child(7), .cell:nth-child(8), .cell:nth-child(9) { border-bottom: none; }
+  .cell:nth-child(1), .cell:nth-child(4), .cell:nth-child(7) { border-left: none; }
+  .cell:nth-child(3), .cell:nth-child(6), .cell:nth-child(9) { border-right: none; }
+  .cell { border: 2px solid var(--line-fade); }
+
+  .cell:hover:not(.filled) { background: rgba(255,255,255,0.04); }
+
+  .cell.x { color: var(--chalk-yellow); }
+  .cell.o { color: var(--chalk-blue); }
+
+  .cell.win { animation: pulse 0.6s ease; }
+
+  @keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+    100% { transform: scale(1); }
+  }
+
+  svg.winline {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  svg.winline path {
+    fill: none;
+    stroke: var(--chalk-pink);
+    stroke-width: 6;
+    stroke-linecap: round;
+    stroke-dasharray: 400;
+    stroke-dashoffset: 400;
+  }
+
+  svg.winline path.draw {
+    animation: drawline 0.5s ease forwards;
+  }
+
+  @keyframes drawline {
+    to { stroke-dashoffset: 0; }
+  }
+
+  button.restart {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    background: transparent;
+    color: var(--chalk-white);
+    border: 1px solid var(--line-fade);
+    border-radius: 8px;
+    padding: 10px 20px;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+
+  button.restart:hover {
+    border-color: var(--chalk-white);
+    background: rgba(255,255,255,0.05);
+  }
+
+  button.restart:focus-visible,
+  .cell:focus-visible {
+    outline: 2px solid var(--chalk-pink);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cell.win, svg.winline path.draw { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <h1>Tic Tac Toe</h1>
+  <div class="subtitle">chalkboard edition</div>
+
+  <div class="scoreboard">
+    <div class="score x">
+      <span class="mark">X</span>
+      <span id="scoreX">0</span>
+    </div>
+    <div class="score ties">
+      <span class="mark">=</span>
+      <span id="scoreTies">0</span>
+    </div>
+    <div class="score o">
+      <span class="mark">O</span>
+      <span id="scoreO">0</span>
+    </div>
+  </div>
+
+  <div class="status" id="status">X's turn</div>
+
+  <div class="board-container">
+    <div class="board" id="board"></div>
+    <svg class="winline" id="winline" viewBox="0 0 300 300">
+      <path id="winpath" d=""></path>
+    </svg>
+  </div>
+
+  <button class="restart" id="restart">New Round</button>
+</div>
+
+<script>
+  // ---- Game state ----
+  let boardState = Array(9).fill(null); // 9 cells, null = empty
+  let currentPlayer = 'X';
+  let gameOver = false;
+  const scores = { X: 0, O: 0, ties: 0 };
+
+  // All possible winning combinations (indexes into boardState)
+  const WIN_COMBOS = [
+    [0,1,2],[3,4,5],[6,7,8], // rows
+    [0,3,6],[1,4,7],[2,5,8], // columns
+    [0,4,8],[2,4,6]          // diagonals
+  ];
+
+  const boardEl = document.getElementById('board');
+  const statusEl = document.getElementById('status');
+  const restartBtn = document.getElementById('restart');
+  const winpath = document.getElementById('winpath');
+
+  // Build the 9 cell buttons once
+  function buildBoard() {
+    boardEl.innerHTML = '';
+    boardState.forEach((_, i) => {
+      const cell = document.createElement('button');
+      cell.className = 'cell';
+      cell.dataset.index = i;
+      cell.setAttribute('aria-label', 'Cell ' + (i + 1));
+      cell.addEventListener('click', () => handleMove(i));
+      boardEl.appendChild(cell);
+    });
+  }
+
+  function handleMove(index) {
+    if (gameOver || boardState[index]) return; // ignore if filled or game over
+
+    boardState[index] = currentPlayer;
+    renderBoard();
+
+    const winInfo = checkWinner();
+    if (winInfo) {
+      endRound(winInfo);
+    } else if (boardState.every(cell => cell)) {
+      endRound(null); // tie
+    } else {
+      currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+      statusEl.textContent = currentPlayer + "'s turn";
+    }
+  }
+
+  function renderBoard() {
+    [...boardEl.children].forEach((cell, i) => {
+      const val = boardState[i];
+      cell.textContent = val || '';
+      cell.classList.toggle('filled', !!val);
+      cell.classList.remove('x', 'o');
+      if (val) cell.classList.add(val.toLowerCase());
+    });
+  }
+
+  function checkWinner() {
+    for (const combo of WIN_COMBOS) {
+      const [a, b, c] = combo;
+      if (boardState[a] && boardState[a] === boardState[b] && boardState[a] === boardState[c]) {
+        return { winner: boardState[a], combo };
+      }
+    }
+    return null;
+  }
+
+  function endRound(winInfo) {
+    gameOver = true;
+    if (winInfo) {
+      scores[winInfo.winner]++;
+      statusEl.textContent = winInfo.winner + ' wins!';
+      highlightWin(winInfo.combo);
+    } else {
+      scores.ties++;
+      statusEl.textContent = "It's a tie!";
+    }
+    updateScoreboard();
+  }
+
+  function highlightWin(combo) {
+    combo.forEach(i => boardEl.children[i].classList.add('win'));
+
+    // Draw a line through the winning cells using cell centers on a 300x300 grid
+    const centers = [
+      [50,50],[150,50],[250,50],
+      [50,150],[150,150],[250,150],
+      [50,250],[150,250],[250,250]
+    ];
+    const [x1, y1] = centers[combo[0]];
+    const [x2, y2] = centers[combo[2]];
+    winpath.setAttribute('d', `M ${x1} ${y1} L ${x2} ${y2}`);
+    winpath.classList.add('draw');
+  }
+
+  function updateScoreboard() {
+    document.getElementById('scoreX').textContent = scores.X;
+    document.getElementById('scoreO').textContent = scores.O;
+    document.getElementById('scoreTies').textContent = scores.ties;
+  }
+
+  function newRound() {
+    boardState = Array(9).fill(null);
+    currentPlayer = 'X';
+    gameOver = false;
+    statusEl.textContent = "X's turn";
+    winpath.setAttribute('d', '');
+    winpath.classList.remove('draw');
+    renderBoard();
+  }
+
+  restartBtn.addEventListener('click', newRound);
+
+  // ---- Init ----
+  buildBoard();
+  renderBoard();
+</script>
+
+</body>
+</html>
