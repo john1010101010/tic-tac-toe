@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="A chalkboard-styled Tic Tac Toe game with local 2-player mode, an unbeatable minimax AI opponent, synthesized chalk sound effects, score tracking, and full keyboard accessibility.">
+<meta name="description" content="An advanced chalkboard-styled Tic Tac Toe game with 3x3, 4x4, and 5x5 boards, configurable win lengths, smart AI opponent, undo, hints, chalk dust effects, sound, and full match stats.">
 <title>Tic Tac Toe — Chalkboard Edition</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231d2421'/%3E%3Cpath d='M22 10v44M42 10v44M10 22h44M10 42h44' stroke='%23edeae0' stroke-opacity='.35' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M13 13l7 7M20 13l-7 7' stroke='%23e8c468' stroke-width='3.5' stroke-linecap='round'/%3E%3Ccircle cx='49' cy='49' r='5' fill='none' stroke='%237fb3d5' stroke-width='3.5'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -51,7 +51,7 @@
       var(--board-bg);
     font-family: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     color: var(--chalk-white);
-    padding: 16px;
+    padding: 14px 16px;
     position: relative;
     overflow-x: hidden;
   }
@@ -67,25 +67,35 @@
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
+  /* Chalk dust burst canvas */
+  canvas#chalkDust {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 20;
+  }
+
   .wrap {
     position: relative;
     z-index: 1;
     width: 100%;
-    max-width: 440px;
+    max-width: 460px;
     text-align: center;
   }
 
   header {
     position: relative;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
   }
 
   h1 {
     font-family: 'Kalam', 'Comic Sans MS', cursive;
     font-weight: 700;
-    font-size: clamp(2.1rem, 7vw, 2.75rem);
+    font-size: clamp(2rem, 6.5vw, 2.55rem);
     line-height: 1.05;
-    margin: 0 0 4px;
+    margin: 0 0 2px;
     color: var(--chalk-white);
     letter-spacing: 0.5px;
     transform: rotate(-1deg);
@@ -93,14 +103,14 @@
   }
 
   .subtitle {
-    font-size: 0.72rem;
+    font-size: 0.68rem;
     color: var(--chalk-muted);
-    letter-spacing: 2.6px;
+    letter-spacing: 2.4px;
     text-transform: uppercase;
     margin: 0;
   }
 
-  /* Controls row */
+  /* Controls */
   .controls {
     display: flex;
     flex-direction: column;
@@ -113,7 +123,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 6px;
     width: 100%;
   }
 
@@ -128,16 +139,16 @@
 
   .seg-btn {
     font-family: inherit;
-    font-size: 0.72rem;
-    letter-spacing: 0.6px;
+    font-size: 0.69rem;
+    letter-spacing: 0.5px;
     text-transform: uppercase;
     color: var(--chalk-muted);
     background: transparent;
     border: none;
     border-radius: 7px;
-    padding: 6px 12px;
+    padding: 5px 10px;
     cursor: pointer;
-    transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease;
+    transition: background 0.18s ease, color 0.18s ease;
     white-space: nowrap;
   }
 
@@ -156,8 +167,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     border-radius: 10px;
     border: 1px dashed var(--chalk-faint);
     background: var(--panel-bg);
@@ -176,56 +187,73 @@
     color: var(--chalk-muted);
   }
 
-  .difficulty-row {
+  .sub-controls {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    overflow: hidden;
-    max-height: 44px;
-    opacity: 1;
-    transition: max-height 0.22s ease, opacity 0.2s ease, margin 0.22s ease;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 0;
   }
 
-  .difficulty-row.hidden {
-    max-height: 0;
-    opacity: 0;
-    pointer-events: none;
-    margin-top: -8px;
+  .chip-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
   }
 
-  .diff-btn {
+  .chip-label {
+    font-size: 0.62rem;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    color: var(--chalk-muted);
+    margin-right: 2px;
+  }
+
+  .chip-btn {
     font-family: inherit;
-    font-size: 0.68rem;
-    letter-spacing: 0.8px;
+    font-size: 0.66rem;
+    letter-spacing: 0.6px;
     text-transform: uppercase;
     color: var(--chalk-muted);
     background: transparent;
     border: 1px solid transparent;
     border-radius: 6px;
-    padding: 4px 10px;
+    padding: 3px 8px;
     cursor: pointer;
     transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
   }
 
-  .diff-btn:hover {
+  .chip-btn:hover {
     color: var(--chalk-white);
     background: rgba(237, 234, 224, 0.06);
   }
 
-  .diff-btn[aria-pressed="true"] {
+  .chip-btn[aria-pressed="true"] {
     color: var(--chalk-blue);
     border-color: rgba(127, 179, 213, 0.55);
     background: rgba(127, 179, 213, 0.1);
   }
 
+  .chip-btn.mark-x[aria-pressed="true"] {
+    color: var(--chalk-yellow);
+    border-color: rgba(232, 196, 104, 0.55);
+    background: rgba(232, 196, 104, 0.1);
+  }
+
+  .chip-btn.winlen[aria-pressed="true"] {
+    color: var(--chalk-green);
+    border-color: rgba(143, 196, 157, 0.55);
+    background: rgba(143, 196, 157, 0.1);
+  }
+
   /* Scoreboard */
   .scoreboard {
     display: grid;
-    grid-template-columns: 1fr 0.85fr 1fr;
+    grid-template-columns: 1fr 0.8fr 1fr;
     gap: 8px;
-    margin-bottom: 10px;
-    padding: 8px 12px;
+    margin-bottom: 8px;
+    padding: 7px 12px;
     border: 1px dashed var(--chalk-faint);
     border-radius: 12px;
     background: var(--panel-bg);
@@ -236,7 +264,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 4px 6px 6px;
+    padding: 3px 6px 5px;
     border-radius: 8px;
     transition: opacity 0.2s ease, background 0.2s ease;
     opacity: 0.72;
@@ -268,25 +296,25 @@
     display: inline-flex;
     align-items: baseline;
     gap: 5px;
-    margin-bottom: 2px;
+    margin-bottom: 1px;
   }
 
   .score .mark {
     font-family: 'Kalam', 'Comic Sans MS', cursive;
-    font-size: 1.45rem;
+    font-size: 1.35rem;
     font-weight: 700;
     line-height: 1.1;
   }
 
   .score .player-tag {
-    font-size: 0.64rem;
+    font-size: 0.62rem;
     letter-spacing: 0.8px;
     text-transform: uppercase;
     color: var(--chalk-muted);
   }
 
   .score .value {
-    font-size: 1.05rem;
+    font-size: 1.02rem;
     font-weight: 700;
     color: var(--chalk-white);
     font-variant-numeric: tabular-nums;
@@ -298,18 +326,18 @@
 
   /* Status */
   .status-wrap {
-    margin-bottom: 10px;
-    min-height: 44px;
+    margin-bottom: 8px;
+    min-height: 42px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
+    gap: 1px;
   }
 
   .status {
     font-family: 'Kalam', 'Comic Sans MS', cursive;
-    font-size: clamp(1.25rem, 4.5vw, 1.45rem);
+    font-size: clamp(1.2rem, 4.4vw, 1.4rem);
     font-weight: 700;
     line-height: 1.2;
     color: var(--chalk-white);
@@ -321,8 +349,8 @@
   .status.tie { color: var(--chalk-pink); }
 
   .round-meta {
-    font-size: 0.68rem;
-    letter-spacing: 1px;
+    font-size: 0.66rem;
+    letter-spacing: 0.9px;
     text-transform: uppercase;
     color: var(--chalk-muted);
   }
@@ -330,9 +358,9 @@
   /* Board */
   .board-frame {
     position: relative;
-    margin: 0 auto 14px;
+    margin: 0 auto 12px;
     width: 100%;
-    max-width: 318px;
+    max-width: 316px;
     aspect-ratio: 1 / 1;
     padding: 10px;
     border-radius: 16px;
@@ -363,7 +391,6 @@
   svg.chalk-grid path {
     fill: none;
     stroke: var(--line-fade);
-    stroke-width: 3.4;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
@@ -373,8 +400,8 @@
     width: 100%;
     height: 100%;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(3, 1fr);
+    grid-template-columns: repeat(var(--size, 3), 1fr);
+    grid-template-rows: repeat(var(--size, 3), 1fr);
     z-index: 1;
   }
 
@@ -388,21 +415,21 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 10px;
+    border-radius: 8px;
     touch-action: manipulation;
-    transition: background 0.16s ease, opacity 0.28s ease, transform 0.16s ease;
+    transition: background 0.16s ease, opacity 0.28s ease, transform 0.16s ease, box-shadow 0.2s ease;
     -webkit-tap-highlight-color: transparent;
   }
 
-  .cell:disabled {
+  .cell[aria-disabled="true"] {
     cursor: default;
   }
 
-  .cell:not(.filled):not(:disabled):hover {
+  .cell:not(.filled):not([aria-disabled="true"]):hover {
     background: rgba(237, 234, 224, 0.045);
   }
 
-  .cell:not(.filled):not(:disabled):active {
+  .cell:not(.filled):not([aria-disabled="true"]):active {
     transform: scale(0.95);
   }
 
@@ -410,7 +437,7 @@
   .cell::before {
     content: "";
     position: absolute;
-    inset: 11%;
+    inset: 12%;
     opacity: 0;
     pointer-events: none;
     background-repeat: no-repeat;
@@ -419,14 +446,26 @@
     transition: opacity 0.16s ease;
   }
 
-  .board[data-turn="x"] .cell:not(.filled):not(:disabled):hover::before {
+  .board[data-turn="x"] .cell:not(.filled):not([aria-disabled="true"]):hover::before {
     opacity: 0.2;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M22 21 Q51 49 79 79' fill='none' stroke='%23e8c468' stroke-width='9' stroke-linecap='round'/%3E%3Cpath d='M78 22 Q48 51 21 79' fill='none' stroke='%23e8c468' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E");
   }
 
-  .board[data-turn="o"] .cell:not(.filled):not(:disabled):hover::before {
+  .board[data-turn="o"] .cell:not(.filled):not([aria-disabled="true"]):hover::before {
     opacity: 0.2;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M52 18 C73 17, 84 32, 82 52 C80 72, 65 83, 47 82 C27 81, 16 66, 18 47 C20 27, 36 18, 55 20' fill='none' stroke='%237fb3d5' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E");
+  }
+
+  /* Hint pulse highlight */
+  .cell.hint {
+    background: rgba(143, 196, 157, 0.16);
+    box-shadow: inset 0 0 0 2px rgba(143, 196, 157, 0.65);
+    animation: hintPulse 1.1s ease-in-out infinite;
+  }
+
+  @keyframes hintPulse {
+    0%, 100% { box-shadow: inset 0 0 0 2px rgba(143, 196, 157, 0.45); }
+    50% { box-shadow: inset 0 0 0 2px rgba(143, 196, 157, 0.95); }
   }
 
   /* Placed hand-drawn SVG marks */
@@ -444,30 +483,25 @@
     stroke-linejoin: round;
   }
 
-  .cell.x svg.mark-svg path {
-    stroke: var(--chalk-yellow);
-  }
-
-  .cell.o svg.mark-svg path {
-    stroke: var(--chalk-blue);
-  }
+  .cell.x svg.mark-svg path { stroke: var(--chalk-yellow); }
+  .cell.o svg.mark-svg path { stroke: var(--chalk-blue); }
 
   .cell.x svg.mark-svg path.stroke-1 {
     stroke-dasharray: 100;
     stroke-dashoffset: 100;
-    animation: drawStroke 0.16s ease-out forwards;
+    animation: drawStroke 0.15s ease-out forwards;
   }
 
   .cell.x svg.mark-svg path.stroke-2 {
     stroke-dasharray: 100;
     stroke-dashoffset: 100;
-    animation: drawStroke 0.16s ease-out 0.09s forwards;
+    animation: drawStroke 0.15s ease-out 0.08s forwards;
   }
 
   .cell.o svg.mark-svg path.stroke-1 {
     stroke-dasharray: 240;
     stroke-dashoffset: 240;
-    animation: drawStroke 0.28s ease-out forwards;
+    animation: drawStroke 0.26s ease-out forwards;
   }
 
   @keyframes drawStroke {
@@ -521,35 +555,40 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 10px;
+    gap: 8px;
     flex-wrap: wrap;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
 
   .btn {
     font-family: inherit;
-    font-size: 0.78rem;
-    letter-spacing: 1px;
+    font-size: 0.72rem;
+    letter-spacing: 0.9px;
     text-transform: uppercase;
     border-radius: 9px;
-    padding: 10px 18px;
+    padding: 8px 13px;
     cursor: pointer;
-    transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease, transform 0.12s ease;
+    transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease, transform 0.12s ease, opacity 0.18s ease;
   }
 
-  .btn:active {
+  .btn:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+  }
+
+  .btn:not(:disabled):active {
     transform: scale(0.97);
   }
 
   .btn-primary {
-    background: rgba(237, 234, 224, 0.08);
+    background: rgba(237, 234, 224, 0.09);
     color: var(--chalk-white);
-    border: 1px solid rgba(237, 234, 224, 0.42);
+    border: 1px solid rgba(237, 234, 224, 0.44);
   }
 
-  .btn-primary:hover {
+  .btn-primary:not(:disabled):hover {
     border-color: var(--chalk-white);
-    background: rgba(237, 234, 224, 0.14);
+    background: rgba(237, 234, 224, 0.15);
   }
 
   .btn-secondary {
@@ -558,28 +597,165 @@
     border: 1px dashed var(--chalk-faint);
   }
 
-  .btn-secondary:hover {
+  .btn-secondary:not(:disabled):hover {
     color: var(--chalk-white);
     border-color: rgba(237, 234, 224, 0.48);
     background: rgba(237, 234, 224, 0.05);
   }
 
-  .hint {
-    font-size: 0.66rem;
-    letter-spacing: 0.8px;
+  .hint-bar {
+    font-size: 0.64rem;
+    letter-spacing: 0.7px;
     color: rgba(237, 234, 224, 0.4);
     margin: 0;
   }
 
-  /* Accessible focus styles */
+  /* Stats Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(13, 17, 15, 0.72);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 30;
+  }
+
+  .modal {
+    width: 100%;
+    max-width: 420px;
+    max-height: 85svh;
+    display: flex;
+    flex-direction: column;
+    background: var(--board-surface);
+    border: 1px solid rgba(237, 234, 224, 0.24);
+    border-radius: 16px;
+    padding: 18px 20px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.48);
+    text-align: left;
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px dashed var(--chalk-faint);
+  }
+
+  .modal-header h2 {
+    font-family: 'Kalam', 'Comic Sans MS', cursive;
+    font-size: 1.5rem;
+    margin: 0;
+    color: var(--chalk-white);
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .stat-box {
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px dashed var(--chalk-faint);
+    background: var(--panel-bg);
+  }
+
+  .stat-label {
+    font-size: 0.64rem;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--chalk-muted);
+    margin-bottom: 4px;
+  }
+
+  .stat-val {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--chalk-white);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-val.accent-x { color: var(--chalk-yellow); }
+  .stat-val.accent-o { color: var(--chalk-blue); }
+  .stat-val.accent-green { color: var(--chalk-green); }
+
+  .history-title {
+    font-size: 0.68rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--chalk-muted);
+    margin: 0 0 8px;
+  }
+
+  .history-list {
+    list-style: none;
+    margin: 0 0 14px;
+    padding: 0;
+    overflow-y: auto;
+    max-height: 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .history-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: rgba(237, 234, 224, 0.035);
+    border: 1px solid rgba(237, 234, 224, 0.08);
+    font-size: 0.72rem;
+  }
+
+  .history-result {
+    font-weight: 700;
+  }
+
+  .history-result.x { color: var(--chalk-yellow); }
+  .history-result.o { color: var(--chalk-blue); }
+  .history-result.tie { color: var(--chalk-pink); }
+
+  .history-meta {
+    color: var(--chalk-muted);
+    font-size: 0.66rem;
+    white-space: nowrap;
+  }
+
+  .history-empty {
+    color: var(--chalk-muted);
+    font-size: 0.74rem;
+    text-align: center;
+    padding: 16px 8px;
+    border: 1px dashed var(--chalk-faint);
+    border-radius: 8px;
+  }
+
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--chalk-faint);
+  }
+
   button:focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
 
-  /* Reduced motion: keep marks and win line fully visible without animation */
   @media (prefers-reduced-motion: reduce) {
     .cell.win,
+    .cell.hint,
     .cell svg.mark-svg path,
     svg.winline path.draw {
       animation: none !important;
@@ -594,20 +770,19 @@
       stroke-dashoffset: 0 !important;
     }
 
-    .difficulty-row,
     .score::after,
     .btn,
     .seg-btn,
-    .diff-btn,
+    .chip-btn,
     .cell,
     .cell::before {
       transition: none !important;
     }
   }
 
-  @media (max-width: 380px) {
+  @media (max-width: 420px) {
     body {
-      padding: 16px 12px;
+      padding: 12px 10px;
     }
 
     .board-frame {
@@ -615,24 +790,27 @@
     }
 
     .seg-btn {
-      padding: 6px 9px;
+      padding: 5px 8px;
+      font-size: 0.66rem;
+    }
+
+    .btn {
+      padding: 7px 10px;
       font-size: 0.68rem;
     }
   }
 
   @media (max-height: 760px) {
-    body {
-      padding: 12px 16px;
-    }
-
     .board-frame {
-      max-width: 288px;
-      margin-bottom: 12px;
+      max-width: 282px;
+      margin-bottom: 10px;
     }
   }
 </style>
 </head>
 <body>
+
+<canvas id="chalkDust" aria-hidden="true"></canvas>
 
 <main class="wrap">
   <header>
@@ -643,17 +821,31 @@
   <section class="controls" aria-label="Game settings">
     <div class="controls-primary">
       <div class="segmented" role="group" aria-label="Game mode">
-        <button type="button" class="seg-btn" id="mode2p" aria-pressed="true">2 Players</button>
+        <button type="button" class="seg-btn" id="mode2p" aria-pressed="true">2P</button>
         <button type="button" class="seg-btn" id="modeAi" aria-pressed="false">vs AI</button>
       </div>
 
+      <div class="segmented" role="group" aria-label="Board size">
+        <button type="button" class="seg-btn" data-size="3" aria-pressed="true">3&times;3</button>
+        <button type="button" class="seg-btn" data-size="4" aria-pressed="false">4&times;4</button>
+        <button type="button" class="seg-btn" data-size="5" aria-pressed="false">5&times;5</button>
+      </div>
+
+      <button type="button" class="icon-btn" id="statsToggle" aria-haspopup="dialog" aria-expanded="false" aria-label="Open stats and history" title="Stats (S)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="20" x2="18" y2="10"></line>
+          <line x1="12" y1="20" x2="12" y2="4"></line>
+          <line x1="6" y1="20" x2="6" y2="14"></line>
+        </svg>
+      </button>
+
       <button type="button" class="icon-btn" id="soundToggle" aria-pressed="true" aria-label="Toggle sound effects" title="Toggle sound (M)">
-        <svg id="soundIconOn" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg id="soundIconOn" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
           <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
           <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
         </svg>
-        <svg id="soundIconOff" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+        <svg id="soundIconOff" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
           <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
           <line x1="23" y1="9" x2="17" y2="15"></line>
           <line x1="17" y1="9" x2="23" y2="15"></line>
@@ -661,10 +853,25 @@
       </button>
     </div>
 
-    <div class="difficulty-row hidden" id="difficultyRow" role="group" aria-label="AI difficulty">
-      <button type="button" class="diff-btn" id="diffEasy" data-diff="easy" aria-pressed="false">Easy</button>
-      <button type="button" class="diff-btn" id="diffMedium" data-diff="medium" aria-pressed="false">Medium</button>
-      <button type="button" class="diff-btn" id="diffHard" data-diff="hard" aria-pressed="true">Hard</button>
+    <div class="sub-controls" id="subControls">
+      <div class="chip-group" id="winLengthGroup" role="group" aria-label="Win length" hidden>
+        <span class="chip-label">Win:</span>
+        <button type="button" class="chip-btn winlen" data-winlen="3" aria-pressed="false">3</button>
+        <button type="button" class="chip-btn winlen" data-winlen="4" aria-pressed="true">4</button>
+        <button type="button" class="chip-btn winlen" data-winlen="5" aria-pressed="false" hidden>5</button>
+      </div>
+
+      <div class="chip-group" id="difficultyGroup" role="group" aria-label="AI difficulty" hidden>
+        <button type="button" class="chip-btn" data-diff="easy" aria-pressed="false">Easy</button>
+        <button type="button" class="chip-btn" data-diff="medium" aria-pressed="false">Med</button>
+        <button type="button" class="chip-btn" data-diff="hard" aria-pressed="true">Hard</button>
+      </div>
+
+      <div class="chip-group" id="markGroup" role="group" aria-label="Your mark" hidden>
+        <span class="chip-label">Play:</span>
+        <button type="button" class="chip-btn mark-x" data-mark="X" aria-pressed="true">X</button>
+        <button type="button" class="chip-btn" data-mark="O" aria-pressed="false">O</button>
+      </div>
     </div>
   </section>
 
@@ -694,21 +901,13 @@
 
   <div class="status-wrap">
     <div class="status turn-x" id="status" role="status" aria-live="polite" aria-atomic="true">X's turn</div>
-    <div class="round-meta" id="roundMeta">Round 1 &middot; X starts</div>
+    <div class="round-meta" id="roundMeta">Round 1 &middot; X starts &middot; 3 in a row</div>
   </div>
 
   <div class="board-frame">
     <div class="board-container">
-      <!-- Slightly hand-drawn chalk grid -->
-      <svg class="chalk-grid" viewBox="0 0 300 300" aria-hidden="true">
-        <path d="M100 10 Q98 150 101 290"></path>
-        <path d="M200 12 Q202 152 199 289"></path>
-        <path d="M11 100 Q150 98 289 101"></path>
-        <path d="M12 200 Q152 202 288 199"></path>
-      </svg>
-
+      <svg class="chalk-grid" id="chalkGrid" viewBox="0 0 300 300" aria-hidden="true"></svg>
       <div class="board" id="board" role="group" aria-label="Tic Tac Toe game board" data-turn="x"></div>
-
       <svg class="winline" id="winline" viewBox="0 0 300 300" aria-hidden="true">
         <path id="winpath" d=""></path>
       </svg>
@@ -716,34 +915,79 @@
   </div>
 
   <div class="actions">
+    <button type="button" class="btn btn-secondary" id="undoBtn" disabled>Undo</button>
+    <button type="button" class="btn btn-secondary" id="hintBtn">Hint</button>
     <button type="button" class="btn btn-primary" id="restart">New Round</button>
-    <button type="button" class="btn btn-secondary" id="resetScores">Reset Scores</button>
+    <button type="button" class="btn btn-secondary" id="resetScores">Reset</button>
   </div>
 
-  <p class="hint">Arrows to navigate &middot; R new round &middot; M sound</p>
+  <p class="hint-bar">Arrows move &middot; U undo &middot; H hint &middot; R round &middot; S stats &middot; M sound</p>
 </main>
+
+<!-- Stats & History Modal -->
+<div class="modal-backdrop" id="statsModal" role="dialog" aria-modal="true" aria-labelledby="statsHeading" hidden>
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="statsHeading">Stats &amp; History</h2>
+      <button type="button" class="icon-btn" id="statsClose" aria-label="Close stats">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-label">Total Rounds</div>
+        <div class="stat-val" id="statTotalRounds">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Avg Moves / Round</div>
+        <div class="stat-val" id="statAvgMoves">0.0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label" id="statRateXLabel">X Win Rate</div>
+        <div class="stat-val accent-x" id="statRateX">0%</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label" id="statRateOLabel">O Win Rate</div>
+        <div class="stat-val accent-o" id="statRateO">0%</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Current Streak</div>
+        <div class="stat-val accent-green" id="statCurrentStreak">&mdash;</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Best Streak</div>
+        <div class="stat-val accent-green" id="statBestStreak">&mdash;</div>
+      </div>
+    </div>
+
+    <h3 class="history-title">Recent Rounds</h3>
+    <ul class="history-list" id="historyList"></ul>
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" id="clearHistoryBtn">Clear History</button>
+      <button type="button" class="btn btn-primary" id="statsDoneBtn">Done</button>
+    </div>
+  </div>
+</div>
 
 <script>
 (() => {
   // ---- Constants ----
-  const STORAGE_KEY = 'tic-tac-toe-chalkboard-v1';
-  const HUMAN_MARK = 'X';
-  const AI_MARK = 'O';
-  const WIN_COMBOS = [
-    [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
-    [0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
-    [0, 4, 8], [2, 4, 6]             // diagonals
-  ];
-  const CELL_CENTERS = [
-    [50, 50],  [150, 50],  [250, 50],
-    [50, 150], [150, 150], [250, 150],
-    [50, 250], [150, 250], [250, 250]
-  ];
+  const STORAGE_KEY = 'tic-tac-toe-chalkboard-v2';
+  const MAX_HISTORY = 20;
 
   // ---- State ----
+  let boardSize = 3;        // 3 | 4 | 5
+  let winLength = 3;        // 3..boardSize
   let boardState = Array(9).fill(null);
+  let moveHistory = [];     // stack of { index, player }
   let mode = '2p';          // '2p' | 'ai'
   let difficulty = 'hard';  // 'easy' | 'medium' | 'hard'
+  let humanMark = 'X';      // 'X' | 'O' (used in 'ai' mode)
   let soundOn = true;
   let startingPlayer = 'X'; // alternates every new round
   let currentPlayer = 'X';
@@ -752,22 +996,47 @@
   let aiThinking = false;
   let aiTimer = null;
   let winCombo = null;
+  let hintIndex = null;
+  let winLines = [];
+
   const scores = { X: 0, O: 0, ties: 0 };
+  let stats = {
+    totalMoves: 0,
+    currentStreakPlayer: null,
+    currentStreakCount: 0,
+    bestStreakPlayer: null,
+    bestStreakCount: 0,
+    history: [] // newest first: { round, winner, mode, size, winLen, moves, humanMark }
+  };
 
   // ---- DOM refs ----
   const boardEl = document.getElementById('board');
+  const chalkGridEl = document.getElementById('chalkGrid');
   const statusEl = document.getElementById('status');
   const roundMetaEl = document.getElementById('roundMeta');
+  const undoBtn = document.getElementById('undoBtn');
+  const hintBtn = document.getElementById('hintBtn');
   const restartBtn = document.getElementById('restart');
   const resetScoresBtn = document.getElementById('resetScores');
   const winpath = document.getElementById('winpath');
   const mode2pBtn = document.getElementById('mode2p');
   const modeAiBtn = document.getElementById('modeAi');
-  const difficultyRow = document.getElementById('difficultyRow');
-  const diffButtons = [...difficultyRow.querySelectorAll('.diff-btn')];
+  const sizeButtons = [...document.querySelectorAll('[data-size]')];
+  const winLengthGroup = document.getElementById('winLengthGroup');
+  const winLenButtons = [...winLengthGroup.querySelectorAll('[data-winlen]')];
+  const difficultyGroup = document.getElementById('difficultyGroup');
+  const diffButtons = [...difficultyGroup.querySelectorAll('[data-diff]')];
+  const markGroup = document.getElementById('markGroup');
+  const markButtons = [...markGroup.querySelectorAll('[data-mark]')];
   const soundToggleBtn = document.getElementById('soundToggle');
   const soundIconOn = document.getElementById('soundIconOn');
   const soundIconOff = document.getElementById('soundIconOff');
+  const statsToggleBtn = document.getElementById('statsToggle');
+  const statsModal = document.getElementById('statsModal');
+  const statsCloseBtn = document.getElementById('statsClose');
+  const statsDoneBtn = document.getElementById('statsDoneBtn');
+  const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+  const historyListEl = document.getElementById('historyList');
   const scoreCardX = document.getElementById('scoreCardX');
   const scoreCardO = document.getElementById('scoreCardO');
   const tagX = document.getElementById('tagX');
@@ -775,6 +1044,37 @@
   const scoreXEl = document.getElementById('scoreX');
   const scoreOEl = document.getElementById('scoreO');
   const scoreTiesEl = document.getElementById('scoreTies');
+  const dustCanvas = document.getElementById('chalkDust');
+
+  function getAiMark() {
+    return humanMark === 'X' ? 'O' : 'X';
+  }
+
+  // ---- Win Line Generator ----
+  function generateWinLines(size, length) {
+    const lines = [];
+    const dirs = [
+      [0, 1],  // horizontal
+      [1, 0],  // vertical
+      [1, 1],  // diag down-right
+      [1, -1]  // diag down-left
+    ];
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        for (const [dr, dc] of dirs) {
+          const endR = r + dr * (length - 1);
+          const endC = c + dc * (length - 1);
+          if (endR < 0 || endR >= size || endC < 0 || endC >= size) continue;
+          const combo = [];
+          for (let k = 0; k < length; k++) {
+            combo.push((r + dr * k) * size + (c + dc * k));
+          }
+          lines.push(combo);
+        }
+      }
+    }
+    return lines;
+  }
 
   // ---- Persistence ----
   function loadState() {
@@ -782,8 +1082,13 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
       const saved = JSON.parse(raw);
+      if ([3, 4, 5].includes(saved.boardSize)) boardSize = saved.boardSize;
+      if (Number.isInteger(saved.winLength) && saved.winLength >= 3 && saved.winLength <= boardSize) {
+        winLength = saved.winLength;
+      }
       if (saved.mode === '2p' || saved.mode === 'ai') mode = saved.mode;
       if (['easy', 'medium', 'hard'].includes(saved.difficulty)) difficulty = saved.difficulty;
+      if (saved.humanMark === 'X' || saved.humanMark === 'O') humanMark = saved.humanMark;
       if (typeof saved.soundOn === 'boolean') soundOn = saved.soundOn;
       if (saved.startingPlayer === 'X' || saved.startingPlayer === 'O') {
         startingPlayer = saved.startingPlayer;
@@ -796,20 +1101,40 @@
         if (Number.isInteger(saved.scores.O) && saved.scores.O >= 0) scores.O = saved.scores.O;
         if (Number.isInteger(saved.scores.ties) && saved.scores.ties >= 0) scores.ties = saved.scores.ties;
       }
+      if (saved.stats && typeof saved.stats === 'object') {
+        if (Number.isInteger(saved.stats.totalMoves) && saved.stats.totalMoves >= 0) {
+          stats.totalMoves = saved.stats.totalMoves;
+        }
+        if (saved.stats.currentStreakPlayer === 'X' || saved.stats.currentStreakPlayer === 'O') {
+          stats.currentStreakPlayer = saved.stats.currentStreakPlayer;
+          stats.currentStreakCount = Math.max(0, Number(saved.stats.currentStreakCount) || 0);
+        }
+        if (saved.stats.bestStreakPlayer === 'X' || saved.stats.bestStreakPlayer === 'O') {
+          stats.bestStreakPlayer = saved.stats.bestStreakPlayer;
+          stats.bestStreakCount = Math.max(0, Number(saved.stats.bestStreakCount) || 0);
+        }
+        if (Array.isArray(saved.stats.history)) {
+          stats.history = saved.stats.history.slice(0, MAX_HISTORY);
+        }
+      }
     } catch (_) {
-      // Ignore storage errors (e.g. private mode or blocked storage)
+      // Ignore storage errors
     }
   }
 
   function saveState() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        boardSize,
+        winLength,
         mode,
         difficulty,
+        humanMark,
         soundOn,
         startingPlayer,
         roundNumber,
-        scores
+        scores,
+        stats
       }));
     } catch (_) {
       // Ignore storage errors
@@ -886,11 +1211,9 @@
     const ctx = getAudioContext();
     if (!ctx) return;
     if (player === 'X') {
-      // Two crisp chalk strokes
       playNoiseBurst(ctx, 0, 0.085, 2200, 2.2, 0.09);
       playNoiseBurst(ctx, 0.09, 0.085, 2450, 2.2, 0.085);
     } else {
-      // One smooth slightly warmer loop stroke
       playNoiseBurst(ctx, 0, 0.16, 1550, 2.8, 0.08);
     }
   }
@@ -898,7 +1221,7 @@
   function playWinSound(winner) {
     const ctx = getAudioContext();
     if (!ctx) return;
-    const isAiVictory = mode === 'ai' && winner === AI_MARK;
+    const isAiVictory = mode === 'ai' && winner === getAiMark();
     const notes = isAiVictory ? [392, 349.23, 311.13] : [523.25, 659.25, 783.99];
     notes.forEach((freq, i) => {
       playTone(ctx, freq, i * 0.09, 0.34, 0.06, 'triangle');
@@ -918,7 +1241,83 @@
     playNoiseBurst(ctx, 0, 0.035, 1900, 3.5, 0.04);
   }
 
-  // ---- SVG Mark Factories ----
+  function playHintSound() {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    playTone(ctx, 587.33, 0, 0.14, 0.045, 'sine');
+    playTone(ctx, 880, 0.08, 0.18, 0.035, 'sine');
+  }
+
+  // ---- Chalk Dust Particle Burst ----
+  let dustAnimId = null;
+
+  function launchChalkDust(winner) {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const ctx = dustCanvas.getContext('2d');
+    if (!ctx) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    dustCanvas.width = width * dpr;
+    dustCanvas.height = height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const rect = boardEl.getBoundingClientRect();
+    const originX = rect.left + rect.width / 2;
+    const originY = rect.top + rect.height / 2;
+
+    const palette = winner === 'X'
+      ? ['#e8c468', '#edeae0', '#e38b8b', '#f2d98d']
+      : ['#7fb3d5', '#edeae0', '#e38b8b', '#a8cfe8'];
+
+    const particles = Array.from({ length: 46 }, () => {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 1.6 + Math.random() * 5.2;
+      return {
+        x: originX + (Math.random() - 0.5) * rect.width * 0.4,
+        y: originY + (Math.random() - 0.5) * rect.height * 0.4,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 1.4,
+        size: 1.8 + Math.random() * 3.8,
+        alpha: 0.9,
+        decay: 0.012 + Math.random() * 0.014,
+        color: palette[Math.floor(Math.random() * palette.length)]
+      };
+    });
+
+    if (dustAnimId) cancelAnimationFrame(dustAnimId);
+
+    function frame() {
+      ctx.clearRect(0, 0, width, height);
+      let alive = false;
+      for (const p of particles) {
+        if (p.alpha <= 0) continue;
+        alive = true;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.08;
+        p.vx *= 0.98;
+        p.alpha -= p.decay;
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if (alive) {
+        dustAnimId = requestAnimationFrame(frame);
+      } else {
+        ctx.clearRect(0, 0, width, height);
+        dustAnimId = null;
+      }
+    }
+
+    dustAnimId = requestAnimationFrame(frame);
+  }
+
+  // ---- SVG Factories ----
   function createMarkSvg(mark) {
     if (mark === 'X') {
       return `
@@ -933,10 +1332,25 @@
       </svg>`;
   }
 
-  // ---- UI Builders & Renderers ----
+  function buildChalkGrid() {
+    const step = 300 / boardSize;
+    const strokeW = boardSize === 3 ? 3.4 : boardSize === 4 ? 2.8 : 2.3;
+    let paths = '';
+    for (let i = 1; i < boardSize; i++) {
+      const pos = step * i;
+      const wobble = (i % 2 === 0 ? 1.8 : -1.8);
+      paths += `<path stroke-width="${strokeW}" d="M${pos.toFixed(1)} 10 Q${(pos + wobble).toFixed(1)} 150 ${(pos - wobble * 0.5).toFixed(1)} 290"></path>`;
+      paths += `<path stroke-width="${strokeW}" d="M10 ${pos.toFixed(1)} Q150 ${(pos - wobble).toFixed(1)} 290 ${(pos + wobble * 0.5).toFixed(1)}"></path>`;
+    }
+    chalkGridEl.innerHTML = paths;
+  }
+
   function buildBoard() {
+    buildChalkGrid();
+    boardEl.style.setProperty('--size', String(boardSize));
     boardEl.innerHTML = '';
-    for (let i = 0; i < 9; i++) {
+    const total = boardSize * boardSize;
+    for (let i = 0; i < total; i++) {
       const cell = document.createElement('button');
       cell.type = 'button';
       cell.className = 'cell';
@@ -949,17 +1363,17 @@
   }
 
   function handleCellKeydown(e, index) {
-    const row = Math.floor(index / 3);
-    const col = index % 3;
+    const row = Math.floor(index / boardSize);
+    const col = index % boardSize;
     let target = null;
 
     switch (e.key) {
-      case 'ArrowRight': target = row * 3 + ((col + 1) % 3); break;
-      case 'ArrowLeft':  target = row * 3 + ((col + 2) % 3); break;
-      case 'ArrowDown':  target = ((row + 1) % 3) * 3 + col; break;
-      case 'ArrowUp':    target = ((row + 2) % 3) * 3 + col; break;
-      case 'Home':       target = row * 3; break;
-      case 'End':        target = row * 3 + 2; break;
+      case 'ArrowRight': target = row * boardSize + ((col + 1) % boardSize); break;
+      case 'ArrowLeft':  target = row * boardSize + ((col + boardSize - 1) % boardSize); break;
+      case 'ArrowDown':  target = ((row + 1) % boardSize) * boardSize + col; break;
+      case 'ArrowUp':    target = ((row + boardSize - 1) % boardSize) * boardSize + col; break;
+      case 'Home':       target = row * boardSize; break;
+      case 'End':        target = row * boardSize + (boardSize - 1); break;
       default: return;
     }
 
@@ -968,22 +1382,44 @@
     if (nextCell) nextCell.focus();
   }
 
+  // ---- Rendering ----
   function renderControls() {
     const isAi = mode === 'ai';
     mode2pBtn.setAttribute('aria-pressed', String(!isAi));
     modeAiBtn.setAttribute('aria-pressed', String(isAi));
-    difficultyRow.classList.toggle('hidden', !isAi);
 
+    sizeButtons.forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(Number(btn.dataset.size) === boardSize));
+    });
+
+    winLengthGroup.hidden = boardSize === 3;
+    winLenButtons.forEach((btn) => {
+      const len = Number(btn.dataset.winlen);
+      btn.hidden = len > boardSize;
+      btn.setAttribute('aria-pressed', String(len === winLength));
+    });
+
+    difficultyGroup.hidden = !isAi;
     diffButtons.forEach((btn) => {
       btn.setAttribute('aria-pressed', String(btn.dataset.diff === difficulty));
+    });
+
+    markGroup.hidden = !isAi;
+    markButtons.forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.mark === humanMark));
     });
 
     soundToggleBtn.setAttribute('aria-pressed', String(soundOn));
     soundIconOn.toggleAttribute('hidden', !soundOn);
     soundIconOff.toggleAttribute('hidden', soundOn);
 
-    tagX.textContent = isAi ? 'You' : 'P1';
-    tagO.textContent = isAi ? `AI` : 'P2';
+    if (isAi) {
+      tagX.textContent = humanMark === 'X' ? 'You' : 'AI';
+      tagO.textContent = humanMark === 'O' ? 'You' : 'AI';
+    } else {
+      tagX.textContent = 'P1';
+      tagO.textContent = 'P2';
+    }
   }
 
   function renderScoreboard() {
@@ -995,6 +1431,11 @@
     scoreCardO.classList.toggle('active', !gameOver && currentPlayer === 'O');
   }
 
+  function renderActions() {
+    undoBtn.disabled = aiThinking || moveHistory.length === 0 || (mode === 'ai' && moveHistory.length === 1 && moveHistory[0].player === getAiMark());
+    hintBtn.disabled = gameOver || aiThinking || (mode === 'ai' && currentPlayer === getAiMark());
+  }
+
   function renderStatus(textOverride, toneClass) {
     statusEl.className = 'status';
     if (textOverride) {
@@ -1002,9 +1443,12 @@
       if (toneClass) statusEl.classList.add(toneClass);
     } else if (aiThinking) {
       statusEl.textContent = 'AI is thinking...';
-      statusEl.classList.add('turn-o');
+      statusEl.classList.add(getAiMark() === 'X' ? 'turn-x' : 'turn-o');
     } else if (mode === 'ai') {
-      statusEl.textContent = currentPlayer === HUMAN_MARK ? 'Your turn (X)' : "AI's turn (O)";
+      const isHumanTurn = currentPlayer === humanMark;
+      statusEl.textContent = isHumanTurn
+        ? `Your turn (${currentPlayer})`
+        : `AI's turn (${currentPlayer})`;
       statusEl.classList.add(currentPlayer === 'X' ? 'turn-x' : 'turn-o');
     } else {
       statusEl.textContent = `${currentPlayer}'s turn`;
@@ -1012,13 +1456,14 @@
     }
 
     const nextStarter = startingPlayer === 'X' ? 'O' : 'X';
+    const ruleTag = `${winLength} in a row`;
     if (gameOver) {
       roundMetaEl.textContent = `Round ${roundNumber} complete \u00b7 ${nextStarter} starts next`;
     } else {
       const starterLabel = mode === 'ai'
-        ? (startingPlayer === HUMAN_MARK ? 'You start' : 'AI starts')
+        ? (startingPlayer === humanMark ? 'You start' : 'AI starts')
         : `${startingPlayer} starts`;
-      roundMetaEl.textContent = `Round ${roundNumber} \u00b7 ${starterLabel}`;
+      roundMetaEl.textContent = `Round ${roundNumber} \u00b7 ${starterLabel} \u00b7 ${ruleTag}`;
     }
   }
 
@@ -1027,11 +1472,10 @@
 
     [...boardEl.children].forEach((cell, i) => {
       const val = boardState[i] || '';
-      const row = Math.floor(i / 3) + 1;
-      const col = (i % 3) + 1;
+      const row = Math.floor(i / boardSize) + 1;
+      const col = (i % boardSize) + 1;
       const isWinCell = winCombo ? winCombo.includes(i) : false;
 
-      // Only replace SVG DOM when cell value changes so draw-in animation runs once
       if (cell.dataset.mark !== val) {
         cell.dataset.mark = val;
         cell.innerHTML = val ? createMarkSvg(val) : '';
@@ -1041,25 +1485,93 @@
       cell.classList.toggle('x', val === 'X');
       cell.classList.toggle('o', val === 'O');
       cell.classList.toggle('win', isWinCell);
+      cell.classList.toggle('hint', !val && !gameOver && hintIndex === i);
       cell.classList.toggle('dim', gameOver && Boolean(winCombo) && !isWinCell);
 
-      // Keep filled / ended cells non-interactive while preserving focusability via aria-disabled
       const locked = gameOver || Boolean(val) || aiThinking;
       cell.setAttribute('aria-disabled', String(locked));
 
       let label = `Row ${row}, Column ${col}, ${val || 'empty'}`;
       if (isWinCell) label += ', winning cell';
+      if (!val && hintIndex === i) label += ', recommended move';
       cell.setAttribute('aria-label', label);
+    });
+  }
+
+  function renderStatsModal() {
+    const totalRounds = scores.X + scores.O + scores.ties;
+    const rateX = totalRounds > 0 ? Math.round((scores.X / totalRounds) * 100) : 0;
+    const rateO = totalRounds > 0 ? Math.round((scores.O / totalRounds) * 100) : 0;
+    const avgMoves = totalRounds > 0 ? (stats.totalMoves / totalRounds).toFixed(1) : '0.0';
+
+    document.getElementById('statTotalRounds').textContent = String(totalRounds);
+    document.getElementById('statAvgMoves').textContent = avgMoves;
+    document.getElementById('statRateXLabel').textContent = mode === 'ai'
+      ? (humanMark === 'X' ? 'You (X) Win Rate' : 'AI (X) Win Rate')
+      : 'X Win Rate';
+    document.getElementById('statRateOLabel').textContent = mode === 'ai'
+      ? (humanMark === 'O' ? 'You (O) Win Rate' : 'AI (O) Win Rate')
+      : 'O Win Rate';
+    document.getElementById('statRateX').textContent = `${rateX}%`;
+    document.getElementById('statRateO').textContent = `${rateO}%`;
+
+    document.getElementById('statCurrentStreak').textContent = stats.currentStreakCount > 0
+      ? `${stats.currentStreakPlayer} \u00d7${stats.currentStreakCount}`
+      : '\u2014';
+    document.getElementById('statBestStreak').textContent = stats.bestStreakCount > 0
+      ? `${stats.bestStreakPlayer} \u00d7${stats.bestStreakCount}`
+      : '\u2014';
+
+    historyListEl.innerHTML = '';
+    if (stats.history.length === 0) {
+      const li = document.createElement('li');
+      li.className = 'history-empty';
+      li.textContent = 'No completed rounds yet. Play a round to build your history!';
+      historyListEl.appendChild(li);
+      return;
+    }
+
+    stats.history.forEach((entry) => {
+      const li = document.createElement('li');
+      li.className = 'history-item';
+
+      const resultSpan = document.createElement('span');
+      resultSpan.className = 'history-result';
+      if (entry.winner === 'tie') {
+        resultSpan.classList.add('tie');
+        resultSpan.textContent = `R${entry.round}: Tie`;
+      } else {
+        resultSpan.classList.add(entry.winner.toLowerCase());
+        let who = entry.winner;
+        if (entry.mode === 'ai') {
+          who = entry.winner === entry.humanMark ? `You (${entry.winner})` : `AI (${entry.winner})`;
+        }
+        resultSpan.textContent = `R${entry.round}: ${who} won`;
+      }
+
+      const metaSpan = document.createElement('span');
+      metaSpan.className = 'history-meta';
+      metaSpan.textContent = `${entry.size}\u00d7${entry.size} (${entry.winLen}) \u00b7 ${entry.moves} moves`;
+
+      li.appendChild(resultSpan);
+      li.appendChild(metaSpan);
+      historyListEl.appendChild(li);
     });
   }
 
   // ---- Game Logic ----
   function checkWinner(board = boardState) {
-    for (const combo of WIN_COMBOS) {
-      const [a, b, c] = combo;
-      if (board[a] && board[a] === board[b] && board[a] === board[c]) {
-        return { winner: board[a], combo };
+    for (const combo of winLines) {
+      const first = board[combo[0]];
+      if (!first) continue;
+      let match = true;
+      for (let i = 1; i < combo.length; i++) {
+        if (board[combo[i]] !== first) {
+          match = false;
+          break;
+        }
       }
+      if (match) return { winner: first, combo };
     }
     return null;
   }
@@ -1070,7 +1582,7 @@
 
   function getEmptyIndices(board = boardState) {
     const indices = [];
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < board.length; i++) {
       if (board[i] === null) indices.push(i);
     }
     return indices;
@@ -1086,15 +1598,17 @@
 
   function handleCellClick(index) {
     if (gameOver || aiThinking || boardState[index]) return;
-    if (mode === 'ai' && currentPlayer === AI_MARK) return;
+    if (mode === 'ai' && currentPlayer === getAiMark()) return;
     makeMove(index);
   }
 
   function makeMove(index) {
     if (gameOver || boardState[index]) return;
 
+    hintIndex = null;
     const player = currentPlayer;
     boardState[index] = player;
+    moveHistory.push({ index, player });
     playChalkMark(player);
 
     const winInfo = checkWinner();
@@ -1112,8 +1626,9 @@
     renderBoard();
     renderScoreboard();
     renderStatus();
+    renderActions();
 
-    if (mode === 'ai' && currentPlayer === AI_MARK) {
+    if (mode === 'ai' && currentPlayer === getAiMark()) {
       scheduleAiMove();
     }
   }
@@ -1121,38 +1636,91 @@
   function endRound(winInfo) {
     gameOver = true;
     aiThinking = false;
+    hintIndex = null;
     winCombo = winInfo ? winInfo.combo : null;
+    const moveCount = moveHistory.length;
+    stats.totalMoves += moveCount;
 
     if (winInfo) {
       scores[winInfo.winner]++;
+
+      // Update streak
+      if (stats.currentStreakPlayer === winInfo.winner) {
+        stats.currentStreakCount++;
+      } else {
+        stats.currentStreakPlayer = winInfo.winner;
+        stats.currentStreakCount = 1;
+      }
+      if (stats.currentStreakCount > stats.bestStreakCount) {
+        stats.bestStreakCount = stats.currentStreakCount;
+        stats.bestStreakPlayer = winInfo.winner;
+      }
+
+      stats.history.unshift({
+        round: roundNumber,
+        winner: winInfo.winner,
+        mode,
+        size: boardSize,
+        winLen: winLength,
+        moves: moveCount,
+        humanMark
+      });
+
       let message = `${winInfo.winner} wins!`;
       if (mode === 'ai') {
-        message = winInfo.winner === HUMAN_MARK ? 'You win!' : 'AI wins!';
+        message = winInfo.winner === humanMark ? 'You win!' : 'AI wins!';
       }
+
       renderBoard();
       renderScoreboard();
       renderStatus(message, winInfo.winner === 'X' ? 'turn-x' : 'turn-o');
+      renderActions();
       drawWinLine(winInfo.combo);
       playWinSound(winInfo.winner);
+      launchChalkDust(winInfo.winner);
     } else {
       scores.ties++;
+      stats.currentStreakPlayer = null;
+      stats.currentStreakCount = 0;
+
+      stats.history.unshift({
+        round: roundNumber,
+        winner: 'tie',
+        mode,
+        size: boardSize,
+        winLen: winLength,
+        moves: moveCount,
+        humanMark
+      });
+
       renderBoard();
       renderScoreboard();
       renderStatus("It's a tie!", 'tie');
+      renderActions();
       playTieSound();
+    }
+
+    if (stats.history.length > MAX_HISTORY) {
+      stats.history.length = MAX_HISTORY;
     }
 
     saveState();
   }
 
+  function getCellCenter(index) {
+    const step = 300 / boardSize;
+    const row = Math.floor(index / boardSize);
+    const col = index % boardSize;
+    return [col * step + step / 2, row * step + step / 2];
+  }
+
   function drawWinLine(combo) {
-    const [x1, y1] = CELL_CENTERS[combo[0]];
-    const [x2, y2] = CELL_CENTERS[combo[2]];
-    // Extend slightly beyond centers for a natural chalk slash
+    const [x1, y1] = getCellCenter(combo[0]);
+    const [x2, y2] = getCellCenter(combo[combo.length - 1]);
     const dx = x2 - x1;
     const dy = y2 - y1;
-    const len = Math.hypot(dx, dy);
-    const pad = 16;
+    const len = Math.hypot(dx, dy) || 1;
+    const pad = boardSize === 3 ? 16 : 12;
     const sx = x1 - (dx / len) * pad;
     const sy = y1 - (dy / len) * pad;
     const ex = x2 + (dx / len) * pad;
@@ -1167,7 +1735,6 @@
     winpath.style.strokeDasharray = String(pathLen);
     winpath.style.strokeDashoffset = String(pathLen);
 
-    // Force reflow so the draw animation restarts reliably every round
     void winpath.getBoundingClientRect();
     winpath.classList.add('draw');
   }
@@ -1179,17 +1746,102 @@
     winpath.style.strokeDashoffset = '';
   }
 
-  // ---- AI Opponent ----
+  // ---- Smart Undo & Hint ----
+  function undoMove() {
+    if (aiThinking || moveHistory.length === 0) return;
+
+    // If undoing a finished round, roll back score/stats/history cleanly
+    if (gameOver) {
+      gameOver = false;
+      winCombo = null;
+      clearWinLine();
+      const lastRound = stats.history.shift();
+      if (lastRound) {
+        stats.totalMoves = Math.max(0, stats.totalMoves - lastRound.moves);
+        if (lastRound.winner === 'tie') {
+          scores.ties = Math.max(0, scores.ties - 1);
+        } else {
+          scores[lastRound.winner] = Math.max(0, scores[lastRound.winner] - 1);
+        }
+        recomputeStreaksFromHistory();
+      }
+    }
+
+    const steps = (mode === 'ai' && moveHistory.length >= 2 && moveHistory[moveHistory.length - 1].player === getAiMark())
+      ? 2
+      : 1;
+
+    for (let s = 0; s < steps; s++) {
+      const popped = moveHistory.pop();
+      if (!popped) break;
+      boardState[popped.index] = null;
+      currentPlayer = popped.player;
+    }
+
+    hintIndex = null;
+    playTap();
+    renderBoard();
+    renderScoreboard();
+    renderStatus();
+    renderActions();
+    saveState();
+  }
+
+  function recomputeStreaksFromHistory() {
+    let curPlayer = null;
+    let curCount = 0;
+    let bestPlayer = null;
+    let bestCount = 0;
+
+    for (let i = stats.history.length - 1; i >= 0; i--) {
+      const w = stats.history[i].winner;
+      if (w === 'tie') {
+        curPlayer = null;
+        curCount = 0;
+      } else if (curPlayer === w) {
+        curCount++;
+      } else {
+        curPlayer = w;
+        curCount = 1;
+      }
+      if (curCount > bestCount) {
+        bestCount = curCount;
+        bestPlayer = curPlayer;
+      }
+    }
+
+    stats.currentStreakPlayer = curPlayer;
+    stats.currentStreakCount = curCount;
+    stats.bestStreakPlayer = bestPlayer;
+    stats.bestStreakCount = bestCount;
+  }
+
+  function showHint() {
+    if (gameOver || aiThinking) return;
+    if (mode === 'ai' && currentPlayer === getAiMark()) return;
+
+    const best = findBestMove(boardState.slice(), currentPlayer);
+    if (best !== null) {
+      hintIndex = best;
+      playHintSound();
+      renderBoard();
+    }
+  }
+
+  // ---- AI Opponent (Exact Minimax for 3x3, Depth-Limited Heuristic for 4x4/5x5) ----
   function scheduleAiMove() {
     cancelAiTimer();
     aiThinking = true;
+    hintIndex = null;
     renderBoard();
     renderStatus();
+    renderActions();
 
     aiTimer = setTimeout(() => {
       aiTimer = null;
-      if (gameOver || mode !== 'ai' || currentPlayer !== AI_MARK) {
+      if (gameOver || mode !== 'ai' || currentPlayer !== getAiMark()) {
         aiThinking = false;
+        renderActions();
         return;
       }
       const move = chooseAiMove();
@@ -1197,27 +1849,30 @@
       if (move !== null) {
         makeMove(move);
       }
-    }, 360);
+    }, 340);
   }
 
   function chooseAiMove() {
     const empty = getEmptyIndices(boardState);
     if (empty.length === 0) return null;
 
+    const ai = getAiMark();
+    const human = humanMark;
+
     if (difficulty === 'easy') {
       return pickRandom(empty);
     }
 
     if (difficulty === 'medium') {
-      const immediate = findImmediateMove(boardState, AI_MARK) ?? findImmediateMove(boardState, HUMAN_MARK);
+      const immediate = findImmediateMove(boardState, ai) ?? findImmediateMove(boardState, human);
       if (immediate !== null) return immediate;
-      if (Math.random() < 0.5) {
+      if (Math.random() < 0.45) {
         return pickRandom(empty);
       }
-      return findBestMove(boardState.slice());
+      return findBestMove(boardState.slice(), ai);
     }
 
-    return findBestMove(boardState.slice());
+    return findBestMove(boardState.slice(), ai);
   }
 
   function pickRandom(arr) {
@@ -1225,13 +1880,15 @@
   }
 
   function findImmediateMove(board, mark) {
-    for (const combo of WIN_COMBOS) {
-      const [a, b, c] = combo;
-      const line = [board[a], board[b], board[c]];
-      const markCount = line.filter((v) => v === mark).length;
-      const emptyIdx = line.indexOf(null);
-      if (markCount === 2 && emptyIdx !== -1) {
-        return combo[emptyIdx];
+    for (const combo of winLines) {
+      let markCount = 0;
+      let emptyIdx = -1;
+      for (const idx of combo) {
+        if (board[idx] === mark) markCount++;
+        else if (board[idx] === null) emptyIdx = idx;
+      }
+      if (markCount === winLength - 1 && emptyIdx !== -1) {
+        return emptyIdx;
       }
     }
     return null;
@@ -1245,19 +1902,62 @@
     return arr;
   }
 
-  function findBestMove(board) {
-    const candidates = shuffle(getEmptyIndices(board));
-    // Fast opening choice when board is completely empty
-    if (candidates.length === 9) {
-      return pickRandom([0, 2, 4, 6, 8]);
+  function evaluateHeuristic(board, maxMark, minMark) {
+    let score = 0;
+    const center = (boardSize - 1) / 2;
+
+    for (const combo of winLines) {
+      let maxCount = 0;
+      let minCount = 0;
+      for (const idx of combo) {
+        if (board[idx] === maxMark) maxCount++;
+        else if (board[idx] === minMark) minCount++;
+      }
+      if (maxCount > 0 && minCount > 0) continue; // blocked line
+      if (maxCount > 0) score += Math.pow(10, maxCount);
+      else if (minCount > 0) score -= Math.pow(10, minCount) * 1.1;
     }
+
+    // Slight preference for center control
+    for (let i = 0; i < board.length; i++) {
+      if (!board[i]) continue;
+      const r = Math.floor(i / boardSize);
+      const c = i % boardSize;
+      const dist = Math.abs(r - center) + Math.abs(c - center);
+      const bonus = Math.max(0, boardSize - dist);
+      score += board[i] === maxMark ? bonus : -bonus;
+    }
+
+    return score;
+  }
+
+  function findBestMove(board, playerMark) {
+    const opponent = playerMark === 'X' ? 'O' : 'X';
+    const empty = getEmptyIndices(board);
+    if (empty.length === 0) return null;
+
+    // Immediate win or block first (instant and smart on all board sizes)
+    const winNow = findImmediateMove(board, playerMark);
+    if (winNow !== null) return winNow;
+    const blockNow = findImmediateMove(board, opponent);
+    if (blockNow !== null) return blockNow;
+
+    // Opening move shortcut
+    if (empty.length === boardSize * boardSize) {
+      const centerIdx = Math.floor(boardSize / 2) * boardSize + Math.floor(boardSize / 2);
+      return boardSize === 3 ? pickRandom([0, 2, 4, 6, 8]) : centerIdx;
+    }
+
+    const candidates = shuffle(empty);
+    const maxDepth = boardSize === 3 ? 9 : boardSize === 4 ? (empty.length > 10 ? 3 : 4) : 2;
+    const useExact = boardSize === 3;
 
     let bestScore = -Infinity;
     let bestMove = candidates[0];
 
     for (const idx of candidates) {
-      board[idx] = AI_MARK;
-      const score = minimax(board, 0, false, -Infinity, Infinity);
+      board[idx] = playerMark;
+      const score = minimax(board, 1, false, -Infinity, Infinity, maxDepth, playerMark, opponent, useExact);
       board[idx] = null;
       if (score > bestScore) {
         bestScore = score;
@@ -1267,19 +1967,23 @@
     return bestMove;
   }
 
-  function minimax(board, depth, isMaximizing, alpha, beta) {
+  function minimax(board, depth, isMax, alpha, beta, maxDepth, maxMark, minMark, useExact) {
     const result = checkWinner(board);
     if (result) {
-      return result.winner === AI_MARK ? 10 - depth : depth - 10;
+      const winScore = useExact ? 100 : 100000;
+      return result.winner === maxMark ? winScore - depth : depth - winScore;
     }
     if (isBoardFull(board)) return 0;
+    if (!useExact && depth >= maxDepth) {
+      return evaluateHeuristic(board, maxMark, minMark);
+    }
 
-    if (isMaximizing) {
+    if (isMax) {
       let maxEval = -Infinity;
-      for (let i = 0; i < 9; i++) {
+      for (let i = 0; i < board.length; i++) {
         if (board[i] !== null) continue;
-        board[i] = AI_MARK;
-        const score = minimax(board, depth + 1, false, alpha, beta);
+        board[i] = maxMark;
+        const score = minimax(board, depth + 1, false, alpha, beta, maxDepth, maxMark, minMark, useExact);
         board[i] = null;
         if (score > maxEval) maxEval = score;
         if (score > alpha) alpha = score;
@@ -1289,10 +1993,10 @@
     }
 
     let minEval = Infinity;
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < board.length; i++) {
       if (board[i] !== null) continue;
-      board[i] = HUMAN_MARK;
-      const score = minimax(board, depth + 1, true, alpha, beta);
+      board[i] = minMark;
+      const score = minimax(board, depth + 1, true, alpha, beta, maxDepth, maxMark, minMark, useExact);
       board[i] = null;
       if (score < minEval) minEval = score;
       if (score < beta) beta = score;
@@ -1311,20 +2015,25 @@
       roundNumber++;
     }
 
-    boardState = Array(9).fill(null);
+    winLines = generateWinLines(boardSize, winLength);
+    boardState = Array(boardSize * boardSize).fill(null);
+    moveHistory = [];
     currentPlayer = startingPlayer;
     gameOver = false;
     winCombo = null;
+    hintIndex = null;
 
     clearWinLine();
+    buildBoard();
     renderBoard();
     renderScoreboard();
     renderStatus();
+    renderActions();
     saveState();
 
     if (!silent) playTap();
 
-    if (mode === 'ai' && currentPlayer === AI_MARK) {
+    if (mode === 'ai' && currentPlayer === getAiMark()) {
       scheduleAiMove();
     }
   }
@@ -1334,6 +2043,14 @@
     scores.X = 0;
     scores.O = 0;
     scores.ties = 0;
+    stats = {
+      totalMoves: 0,
+      currentStreakPlayer: null,
+      currentStreakCount: 0,
+      bestStreakPlayer: null,
+      bestStreakCount: 0,
+      history: []
+    };
     startingPlayer = 'X';
     roundNumber = 1;
     startNewRound({ advance: false });
@@ -1344,13 +2061,37 @@
     mode = nextMode;
     playTap();
     renderControls();
-    // Restart current board cleanly so AI never inherits a half-played 2P state
+    startNewRound({ advance: false, silent: true });
+  }
+
+  function setBoardSize(nextSize) {
+    if (boardSize === nextSize) return;
+    boardSize = nextSize;
+    winLength = nextSize === 3 ? 3 : 4;
+    playTap();
+    renderControls();
+    startNewRound({ advance: false, silent: true });
+  }
+
+  function setWinLength(nextLen) {
+    if (winLength === nextLen || nextLen > boardSize) return;
+    winLength = nextLen;
+    playTap();
+    renderControls();
     startNewRound({ advance: false, silent: true });
   }
 
   function setDifficulty(nextDiff) {
     if (difficulty === nextDiff) return;
     difficulty = nextDiff;
+    playTap();
+    renderControls();
+    startNewRound({ advance: false, silent: true });
+  }
+
+  function setHumanMark(nextMark) {
+    if (humanMark === nextMark) return;
+    humanMark = nextMark;
     playTap();
     renderControls();
     startNewRound({ advance: false, silent: true });
@@ -1363,36 +2104,94 @@
     if (soundOn) playTap();
   }
 
+  function openStats() {
+    renderStatsModal();
+    statsModal.hidden = false;
+    statsToggleBtn.setAttribute('aria-expanded', 'true');
+    statsCloseBtn.focus();
+  }
+
+  function closeStats() {
+    statsModal.hidden = true;
+    statsToggleBtn.setAttribute('aria-expanded', 'false');
+    statsToggleBtn.focus();
+  }
+
+  function clearHistory() {
+    stats.history = [];
+    stats.totalMoves = 0;
+    stats.currentStreakPlayer = null;
+    stats.currentStreakCount = 0;
+    stats.bestStreakPlayer = null;
+    stats.bestStreakCount = 0;
+    saveState();
+    renderStatsModal();
+    playTap();
+  }
+
   // ---- Event Wiring ----
+  undoBtn.addEventListener('click', undoMove);
+  hintBtn.addEventListener('click', showHint);
   restartBtn.addEventListener('click', () => startNewRound({ advance: true }));
   resetScoresBtn.addEventListener('click', resetScores);
   mode2pBtn.addEventListener('click', () => setMode('2p'));
   modeAiBtn.addEventListener('click', () => setMode('ai'));
+  sizeButtons.forEach((btn) => {
+    btn.addEventListener('click', () => setBoardSize(Number(btn.dataset.size)));
+  });
+  winLenButtons.forEach((btn) => {
+    btn.addEventListener('click', () => setWinLength(Number(btn.dataset.winlen)));
+  });
   diffButtons.forEach((btn) => {
     btn.addEventListener('click', () => setDifficulty(btn.dataset.diff));
   });
+  markButtons.forEach((btn) => {
+    btn.addEventListener('click', () => setHumanMark(btn.dataset.mark));
+  });
   soundToggleBtn.addEventListener('click', toggleSound);
 
+  statsToggleBtn.addEventListener('click', openStats);
+  statsCloseBtn.addEventListener('click', closeStats);
+  statsDoneBtn.addEventListener('click', closeStats);
+  clearHistoryBtn.addEventListener('click', clearHistory);
+  statsModal.addEventListener('click', (e) => {
+    if (e.target === statsModal) closeStats();
+  });
+
   document.addEventListener('keydown', (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    const key = e.key.toLowerCase();
-    if (key === 'r') {
-      startNewRound({ advance: true });
-    } else if (key === 'm') {
-      toggleSound();
+    if (e.key === 'Escape' && !statsModal.hidden) {
+      closeStats();
+      return;
     }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && statsModal.hidden) {
+      e.preventDefault();
+      undoMove();
+      return;
+    }
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!statsModal.hidden) return;
+
+    const key = e.key.toLowerCase();
+    if (key === 'r') startNewRound({ advance: true });
+    else if (key === 'm') toggleSound();
+    else if (key === 'u') undoMove();
+    else if (key === 'h') showHint();
+    else if (key === 's') openStats();
   });
 
   // ---- Init ----
   loadState();
+  winLines = generateWinLines(boardSize, winLength);
+  boardState = Array(boardSize * boardSize).fill(null);
   currentPlayer = startingPlayer;
   buildBoard();
   renderControls();
   renderBoard();
   renderScoreboard();
   renderStatus();
+  renderActions();
 
-  if (mode === 'ai' && currentPlayer === AI_MARK) {
+  if (mode === 'ai' && currentPlayer === getAiMark()) {
     scheduleAiMove();
   }
 })();
